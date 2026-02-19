@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dein Ibadah Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+  color:white;
+}
+
+header{
+  text-align:center;
+  padding:25px 15px 10px 15px;
+}
+
+h1{
+  margin:0;
+  font-size:26px;
+  font-weight:700;
+}
+
+.date{
+  opacity:0.8;
+  font-size:14px;
+  margin-top:5px;
+}
+
+.section{
+  margin:20px auto;
+  width:95%;
+  max-width:500px;
+}
+
+.section h2{
+  font-size:18px;
+  margin-bottom:10px;
+  border-left:4px solid #00e5ff;
+  padding-left:10px;
+}
+
+.card{
+  background:rgba(255,255,255,0.08);
+  backdrop-filter:blur(10px);
+  padding:14px;
+  border-radius:16px;
+  margin-bottom:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.card span{
+  font-size:14px;
+}
+
+button{
+  border:none;
+  border-radius:10px;
+  padding:6px 12px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.done{
+  background:#00c853;
+  color:white;
+}
+
+.notdone{
+  background:#c62828;
+  color:white;
+}
+
+.progress{
+  text-align:center;
+  margin-top:15px;
+  font-weight:600;
+  font-size:15px;
+}
+
+.history{
+  margin-top:25px;
+  font-size:13px;
+  opacity:0.9;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ibadah Tages-Tracker</h1>
+  <div class="date" id="todayDate"></div>
+</header>
+
+<div id="app"></div>
+
+<script>
+const categories = {
+  "Pflichtgebete": ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"],
+  "Sunnah & Extra": ["Tahajjud", "Duha", "Witr"],
+  "Quran & Dhikr": ["Quran gelesen", "Dhikr gemacht", "Dua gemacht"],
+  "Charakter": ["Geduldig geblieben", "Nicht gelästert", "Eltern respektiert"]
+};
+
+const today = new Date().toISOString().split("T")[0];
+document.getElementById("todayDate").innerText = "Heute: " + today;
+
+function getData(){
+  return JSON.parse(localStorage.getItem("ibadahData")) || {};
+}
+
+function saveData(data){
+  localStorage.setItem("ibadahData", JSON.stringify(data));
+}
+
+function toggle(category,item){
+  const data = getData();
+  if(!data[today]) data[today] = {};
+  if(!data[today][category]) data[today][category] = {};
+  data[today][category][item] = !data[today][category][item];
+  saveData(data);
+  render();
+}
+
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const data = getData();
+  let total = 0;
+  let completed = 0;
+
+  for(const category in categories){
+    const section = document.createElement("div");
+    section.className = "section";
+    section.innerHTML = "<h2>"+category+"</h2>";
+
+    categories[category].forEach(item=>{
+      total++;
+      const isDone = data[today] && 
+                     data[today][category] && 
+                     data[today][category][item];
+
+      if(isDone) completed++;
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const label = document.createElement("span");
+      label.innerText = item;
+
+      const btn = document.createElement("button");
+      btn.className = isDone ? "done" : "notdone";
+      btn.innerText = isDone ? "✔" : "✖";
+      btn.onclick = ()=> toggle(category,item);
+
+      card.appendChild(label);
+      card.appendChild(btn);
+      section.appendChild(card);
+    });
+
+    app.appendChild(section);
+  }
+
+  const progress = document.createElement("div");
+  progress.className = "progress";
+  progress.innerText = "Fortschritt heute: " + completed + " / " + total;
+  app.appendChild(progress);
+
+  renderHistory();
+}
+
+function renderHistory(){
+  const data = getData();
+  const app = document.getElementById("app");
+
+  const historyDiv = document.createElement("div");
+  historyDiv.className = "section history";
+  historyDiv.innerHTML = "<h2>Verlauf</h2>";
+
+  Object.keys(data).sort().reverse().forEach(date=>{
+    const entry = document.createElement("div");
+    let count = 0;
+    for(const cat in data[date]){
+      for(const item in data[date][cat]){
+        if(data[date][cat][item]) count++;
+      }
+    }
+    entry.innerText = date + " → " + count + " erledigt";
+    historyDiv.appendChild(entry);
+  });
+
+  app.appendChild(historyDiv);
+}
+
+render();
+</script>
+
+</body>
+</html>
